@@ -3,6 +3,7 @@ package liric.casino.games.scratch
 import dev.triumphteam.gui.builder.item.ItemBuilder
 import dev.triumphteam.gui.guis.Gui
 import liric.casino.CasinoPlugin
+import liric.casino.api.CasinoRounds
 import liric.casino.core.BaseMenu
 import liric.casino.util.SchedulerUtil
 import org.bukkit.Material
@@ -89,6 +90,8 @@ class ScratchMenu(
                 // Since this is a single player game, we don't have a manager to handle this, we can do it directly.
                 val (netWin, _) = liric.casino.util.TaxUtil.applyTax(plugin, totalPayout, "scratch")
                 plugin.economyManager.depositPlayer(player, netWin)
+                // Админские карты неотличимы от купленных, поэтому tier.price считается ставкой.
+                CasinoRounds.report(plugin, CasinoRounds.SCRATCH, player.uniqueId, player.name, tier.price, netWin)
                 player.playSound(player.location, Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f)
                 player.sendMessage(msg("scratch.win",
                     "count"  to tier.matchRequired.toString(),
@@ -102,6 +105,7 @@ class ScratchMenu(
                     "count" to tier.matchRequired.toString(),
                     "prize" to lastPrize.displayName
                 ))
+                CasinoRounds.report(plugin, CasinoRounds.SCRATCH, player.uniqueId, player.name, tier.price, 0.0)
                 plugin.statsManager.recordScratch(player.uniqueId, tier.price, 0.0, didWin = false)
             }
             closeDelayed(gui, missedSuffix, closeDelay)
@@ -112,6 +116,7 @@ class ScratchMenu(
             if (!locked) locked = true else return
             player.playSound(player.location, Sound.ENTITY_VILLAGER_NO, 1f, 1f)
             player.sendMessage(msg("scratch.no-prize"))
+            CasinoRounds.report(plugin, CasinoRounds.SCRATCH, player.uniqueId, player.name, tier.price, 0.0)
             plugin.statsManager.recordScratch(player.uniqueId, tier.price, 0.0, didWin = false)
             closeDelayed(gui, missedSuffix, closeDelay)
         }

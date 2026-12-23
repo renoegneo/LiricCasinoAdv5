@@ -3,6 +3,7 @@ package liric.casino.games.blackjack
 import dev.triumphteam.gui.builder.item.ItemBuilder
 import dev.triumphteam.gui.guis.Gui
 import liric.casino.CasinoPlugin
+import liric.casino.api.CasinoRounds
 import liric.casino.core.BaseMenu
 import liric.casino.util.SchedulerUtil
 import org.bukkit.Material
@@ -213,8 +214,10 @@ class BlackjackSession(
 
         gui.setItem(22, resultItem)
         gui.update()
+        var paid = 0.0
         if (payout > 0) {
             val (netWin, _) = liric.casino.util.TaxUtil.applyTax(plugin, payout, "blackjack")
+            paid = netWin
             plugin.economyManager.depositPlayer(player, netWin)
             if (payout > betAmount) {
                 player.playSound(player.location, Sound.ENTITY_PLAYER_LEVELUP, 1f, 1f)
@@ -230,6 +233,7 @@ class BlackjackSession(
             player.sendMessage(plugin.messages.get("blackjack.lose"))
             plugin.statsManager.recordBjGame(player.uniqueId, betAmount, 0.0, isWin = false, isLoss = true, isBlackjack = false)
         }
+        CasinoRounds.report(plugin, CasinoRounds.BLACKJACK, player.uniqueId, player.name, betAmount, paid)
     }
 
     fun refundOnStartupFailure(): StartupRefundResult {

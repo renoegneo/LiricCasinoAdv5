@@ -1,6 +1,7 @@
 package liric.casino.games.racing
 
 import liric.casino.CasinoPlugin
+import liric.casino.api.CasinoRounds
 import liric.casino.core.AbstractGameManager
 import liric.casino.util.SchedulerUtil
 import org.bukkit.Bukkit
@@ -166,16 +167,18 @@ class RaceManager(plugin: CasinoPlugin) : AbstractGameManager<RaceSession>(plugi
 
         session.bets.forEach { bet ->
             val player = Bukkit.getPlayer(bet.playerId)
+            var paid = 0.0
             if (bet.horseId == winnerHorse.id) {
                 val rawWin = bet.amount * winnerHorse.oddsMult
                 
                 if (player != null) {
-                    processWin(player, bet.amount, winnerHorse.oddsMult)
+                    paid = processWin(player, bet.amount, winnerHorse.oddsMult)
                     player.sendMessage(msg("racing.win", "amount" to rawWin.toLong().toString(), "tax" to "")) 
                     player.playSound(player.location, Sound.ENTITY_PLAYER_LEVELUP, 1f, 1f)
                     plugin.webhook.sendBigWin("Racing", player.name, rawWin)
                 } else {
                     val (netWin, _) = liric.casino.util.TaxUtil.applyTax(plugin, rawWin, "racing")
+                    paid = netWin
                     plugin.economyManager.depositPlayer(Bukkit.getOfflinePlayer(bet.playerId), netWin)
                 }
                 plugin.statsManager.recordRacingWin(bet.playerId, rawWin)
@@ -187,6 +190,14 @@ class RaceManager(plugin: CasinoPlugin) : AbstractGameManager<RaceSession>(plugi
                     it.playSound(it.location, Sound.ENTITY_VILLAGER_NO, 1f, 0.8f)
                 }
             }
+            CasinoRounds.report(
+                plugin,
+                CasinoRounds.RACING,
+                bet.playerId,
+                CasinoRounds.nameOf(bet.playerId, player),
+                bet.amount,
+                paid
+            )
         }
 
         session.bets.clear()

@@ -5,6 +5,7 @@ import dev.triumphteam.gui.guis.Gui
 import dev.triumphteam.gui.guis.GuiItem
 import liric.casino.CasinoPlugin
 import liric.casino.core.BaseMenu
+import liric.casino.api.CasinoRounds
 import liric.casino.util.SchedulerUtil
 import liric.casino.util.ValidationUtil
 import org.bukkit.Location
@@ -185,6 +186,7 @@ class SlotMachineMenu(
                 // But we can manually deposit and tax.
                 val (netWin, tax) = liric.casino.util.TaxUtil.applyTax(plugin, winAmount, "slots")
                 plugin.economyManager.depositPlayer(player, netWin)
+                CasinoRounds.report(plugin, CasinoRounds.SLOTS, player.uniqueId, player.name, currentBet, netWin)
                 
                 val isJackpot = r1.material == Material.ENCHANTED_GOLDEN_APPLE
                 plugin.statsManager.recordSlotWin(player.uniqueId, netWin, isJackpot)
@@ -200,10 +202,12 @@ class SlotMachineMenu(
             } else {
                 player.sendMessage(msg("slots.trash"))
                 player.playSound(player.location, Sound.ENTITY_VILLAGER_NO, 1f, 1f)
+                CasinoRounds.report(plugin, CasinoRounds.SLOTS, player.uniqueId, player.name, currentBet, 0.0)
             }
         } else {
             player.sendMessage(msg("slots.no-luck"))
             player.playSound(player.location, Sound.ENTITY_VILLAGER_NO, 1f, 1f)
+            CasinoRounds.report(plugin, CasinoRounds.SLOTS, player.uniqueId, player.name, currentBet, 0.0)
         }
     }
 

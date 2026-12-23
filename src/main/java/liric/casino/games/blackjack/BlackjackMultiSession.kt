@@ -3,6 +3,7 @@ package liric.casino.games.blackjack
 import dev.triumphteam.gui.builder.item.ItemBuilder
 import dev.triumphteam.gui.guis.Gui
 import liric.casino.CasinoPlugin
+import liric.casino.api.CasinoRounds
 import liric.casino.util.SchedulerUtil
 import org.bukkit.Bukkit
 import org.bukkit.Material
@@ -264,9 +265,24 @@ class BlackjackMultiSession(
                 else -> {}
             }
 
+            var paid = 0.0
             if (winAmount > 0) {
                 val (netWin, _) = liric.casino.util.TaxUtil.applyTax(plugin, winAmount, "blackjack")
+                paid = netWin
                 plugin.economyManager.depositPlayer(Bukkit.getOfflinePlayer(data.uuid), netWin)
+            }
+            if (data.status == PlayerStatus.BUSTED ||
+                data.status == PlayerStatus.BLACKJACK ||
+                data.status == PlayerStatus.STOOD
+            ) {
+                CasinoRounds.report(
+                    plugin,
+                    CasinoRounds.BLACKJACK,
+                    data.uuid,
+                    CasinoRounds.nameOf(data.uuid, player),
+                    data.bet,
+                    paid
+                )
             }
             player?.sendMessage(message)
             player?.closeInventory()

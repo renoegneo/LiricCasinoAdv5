@@ -1,6 +1,7 @@
 package liric.casino.games.roulette
 
 import liric.casino.CasinoPlugin
+import liric.casino.api.CasinoRounds
 import liric.casino.util.SchedulerUtil
 import liric.casino.util.TaxUtil
 import liric.casino.util.ValidationUtil
@@ -169,6 +170,7 @@ class RouletteGame(private val plugin: CasinoPlugin) {
 
             var won = false
             var multiplier = 0.0
+            var paid = 0.0
 
             when (betType) {
                 is BetType.Number -> if (betType.num == resultNumber) {
@@ -185,6 +187,7 @@ class RouletteGame(private val plugin: CasinoPlugin) {
                 if (player != null && player.isOnline) {
                     val booster = plugin.economyManager.getPlayerBooster(player)
                     val finalWin = netWin * booster
+                    paid = finalWin
                     plugin.economyManager.depositPlayer(player, finalWin)
 
                     val bMsg = if (booster > 1.0)
@@ -199,6 +202,7 @@ class RouletteGame(private val plugin: CasinoPlugin) {
                     player.playSound(player.location, Sound.ENTITY_PLAYER_LEVELUP, 1f, 1f)
                     plugin.webhook.sendBigWin("Roulette", player.name, finalWin)
                 } else {
+                    paid = netWin
                     plugin.economyManager.depositPlayer(Bukkit.getOfflinePlayer(uuid), netWin)
                 }
                 plugin.statsManager.recordRouletteWin(uuid, netWin)
@@ -206,6 +210,7 @@ class RouletteGame(private val plugin: CasinoPlugin) {
                 player?.sendMessage(msg("roulette.lose", "amount" to amount.toString()))
                 plugin.statsManager.recordRouletteLoss(uuid)
             }
+            CasinoRounds.report(plugin, CasinoRounds.ROULETTE, uuid, CasinoRounds.nameOf(uuid, player), amount, paid)
         }
 
         bets.clear()

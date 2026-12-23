@@ -61,7 +61,7 @@ abstract class AbstractGameManager<S>(val plugin: CasinoPlugin, val gameId: Stri
      * Handles rewarding the player and processing taxes.
      * Use multiplier = 2.0 for standard 1v1 payouts.
      */
-    fun processWin(player: Player, betAmount: Double, multiplier: Double = 2.0) {
+    fun processWin(player: Player, betAmount: Double, multiplier: Double = 2.0): Double {
         val rawWinnings = betAmount * multiplier
         val (finalWinnings, tax) = TaxUtil.applyTax(plugin, rawWinnings, gameId)
         
@@ -73,5 +73,6 @@ abstract class AbstractGameManager<S>(val plugin: CasinoPlugin, val gameId: Stri
                 "tax" to tax.toString()
             ))
         }
+        return finalWinnings
     }
 }
